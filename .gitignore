@@ -1,0 +1,34 @@
+# Node.js
+node_modules/
+npm-debug.log
+package-lock.json
+
+# Veritabanı
+sunger_kesim.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Log dosyaları
+logs/
+*.log
+
+# Geçici dosyalar
+.tmp/
+temp/
+*.tmp
+
+# OS dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE dosyaları
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# cPanel
+public_html/

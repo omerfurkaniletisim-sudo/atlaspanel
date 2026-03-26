@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sünger Kesim Planlama Sistemi</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1>Sünger Kesim Planlama Sistemi</h1>
+                <p>Profesyonel 3 Boyutlu Kesim Optimizasyonu</p>
+            </div>
+            <div class="header-right">
+                <span class="user-info">
+                    <span class="user-icon">👤</span>
+                    <span id="currentUsername">Admin</span>
+                </span>
+                <button class="btn btn-logout" onclick="logout()">
+                    <span class="logout-icon">🚪</span>
+                    Çıkış Yap
+                </button>
+            </div>
+        </div>
+
+        <!-- Dansite Yönetimi -->
+        <div class="card">
+            <h2 class="card-title">Dansite Yönetimi</h2>
+            <div class="dansite-manager">
+                <select id="dansiteSelect">
+                    <option value="">Dansite Seçin...</option>
+                </select>
+                <button class="btn btn-success" onclick="showAddDansiteModal()">+ Yeni Dansite Ekle</button>
+            </div>
+            <div id="dansiteList" style="margin-top: 15px;"></div>
+        </div>
+
+        <!-- Blok Ölçüleri -->
+        <div class="card">
+            <h2 class="card-title">Blok Ölçüleri</h2>
+            <div class="alert alert-info">
+                <strong>Not:</strong> Blok yüksekliği seçilen DNS'e göre stoktan otomatik olarak gelir.
+            </div>
+            <div class="input-row">
+                <div class="form-group">
+                    <label>Blok Boyu (cm)</label>
+                    <input type="number" id="blokBoy" placeholder="örn: 240" value="240">
+                </div>
+                <div class="form-group">
+                    <label>Maksimum En (cm)</label>
+                    <input type="number" id="maxEn" placeholder="örn: 240" value="240">
+                </div>
+            </div>
+        </div>
+
+        <!-- Ürün Girişi -->
+        <div class="card">
+            <h2 class="card-title">Ürün Girişi</h2>
+            
+            <div class="alert alert-info">
+                <strong>Excel'den Aktarma:</strong> Excel'den iki sütun halinde kopyalayın (Ölçü [TAB] Adet).<br>
+                <small>Örnek: 70x100x10 [TAB] 39 veya "22 DNS SÜNGER 70x70x5" [TAB] 50</small>
+            </div>
+
+            <div class="form-group">
+                <label>Excel'den Yapıştır</label>
+                <textarea id="excelInput" placeholder="70x100x10    39&#10;80x120x15    50&#10;60x90x20     25&#10;22 DNS SÜNGER 70x70x5    50&#10;YATAK SÜNGERI 80x100x10    30"></textarea>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-success" onclick="importFromExcel()">📥 Excel'den Aktar</button>
+                <button class="btn btn-info" onclick="showAddProductModal()">+ Manuel Ürün Ekle</button>
+            </div>
+
+            <!-- Önizleme Tablosu -->
+            <div id="excelPreview" class="excel-preview" style="display: none;">
+                <h4 class="preview-title">📋 Önizleme</h4>
+                <table class="preview-table">
+                    <thead>
+                        <tr>
+                            <th>Satır</th>
+                            <th>Ham Veri</th>
+                            <th>İşlenmiş Ölçü</th>
+                            <th>Adet</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="previewTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Ürün Tablosu -->
+            <div id="productTableContainer" style="display: none;">
+                <table class="product-table">
+                    <thead>
+                        <tr>
+                            <th>Ölçü (En x Boy x Kalınlık)</th>
+                            <th>Adet</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Aksiyonlar -->
+        <div class="card">
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="calculateAll()" style="font-size: 1.3em; padding: 15px 40px;">🚀 HESAPLA</button>
+                <button class="btn btn-secondary" onclick="clearAll()">🗑️ Temizle</button>
+                <button class="btn btn-info" onclick="showDailyReport()">📊 Günlük Rapor</button>
+                <button class="btn btn-danger" onclick="clearHistory()">🔥 Geçmişi Temizle</button>
+                <button class="btn btn-warning" onclick="showStockModal()">📦 Stok Yönetimi</button>
+            </div>
+        </div>
+
+        <!-- Sonuçlar -->
+        <div id="resultsContainer"></div>
+    </div>
+
+    <!-- Modal: Dansite Ekle -->
+    <div id="addDansiteModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title">Yeni Dansite Ekle</h3>
+            <div class="form-group">
+                <label>Dansite Değeri</label>
+                <input type="number" id="newDansiteValue" placeholder="örn: 18, 25, 35">
+            </div>
+            <div class="button-group">
+                <button class="btn btn-success" onclick="addDansite()">Ekle</button>
+                <button class="btn btn-secondary" onclick="closeModal('addDansiteModal')">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ürün Ekle -->
+    <div id="addProductModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title">Manuel Ürün Ekle</h3>
+            <div class="form-group">
+                <label>Ölçü (EnxBoyxKalınlık)</label>
+                <input type="text" id="manualOlcu" placeholder="70x100x10">
+            </div>
+            <div class="form-group">
+                <label>Adet</label>
+                <input type="number" id="manualAdet" placeholder="39">
+            </div>
+            <div class="button-group">
+                <button class="btn btn-success" onclick="addManualProduct()">Ekle</button>
+                <button class="btn btn-secondary" onclick="closeModal('addProductModal')">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Stok Yönetimi -->
+    <div id="stockModal" class="modal">
+        <div class="stock-modal-content">
+            <div class="stock-modal-header">
+                <div>
+                    <h2 class="stock-modal-title">
+                        <span class="stock-icon">📦</span>
+                        Blok Stok Yönetimi
+                    </h2>
+                    <p class="stock-modal-subtitle">Tüm blok stoklarınızı buradan yönetin</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('stockModal')" title="Kapat">✕</button>
+            </div>
+
+            <div class="stock-modal-body">
+                <!-- Filtre ve Aksiyon Bölümü -->
+                <div class="stock-filter-section">
+                    <div class="stock-filter-group">
+                        <label class="stock-filter-label">
+                            <span class="filter-icon">🔍</span>
+                            DNS Filtrele
+                        </label>
+                        <select id="stockDnsSelect" class="stock-select" onchange="loadStockTable()">
+                            <option value="">Tüm DNS Değerleri</option>
+                        </select>
+                    </div>
+                    <button class="btn-stock-add" onclick="showAddStockModal()">
+                        <span class="btn-icon">➕</span>
+                        Yeni Stok Ekle
+                    </button>
+                </div>
+
+                <!-- İstatistik Kartları -->
+                <div id="stockStatsContainer" class="stock-stats-container"></div>
+
+                <!-- Stok Tablosu -->
+                <div id="stockTableContainer" class="stock-table-wrapper" style="display: none;">
+                    <table class="stock-table">
+                        <thead>
+                            <tr>
+                                <th><span class="th-icon">🏷️</span> DNS</th>
+                                <th><span class="th-icon">📋</span> Blok No</th>
+                                <th><span class="th-icon">📏</span> Eni (cm)</th>
+                                <th><span class="th-icon">📐</span> Boyu (cm)</th>
+                                <th><span class="th-icon">📊</span> Yüksekliği (cm)</th>
+                                <th><span class="th-icon">📦</span> Hacim (m³)</th>
+                                <th><span class="th-icon">📅</span> Üretim Tarihi</th>
+                                <th><span class="th-icon">✅</span> Durum</th>
+                                <th><span class="th-icon">⚙️</span> İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockTableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Boş Durum -->
+                <div id="stockEmptyState" class="stock-empty-state" style="display: none;">
+                    <div class="empty-icon">📭</div>
+                    <h3>Henüz Stok Yok</h3>
+                    <p>Yeni stok eklemek için yukarıdaki butonu kullanın</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Stok Ekle -->
+    <div id="addStockModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title">Yeni Blok Stok Ekle</h3>
+            <div class="input-row">
+                <div class="form-group">
+                    <label>DNS</label>
+                    <select id="newStockDns">
+                        <option value="">DNS Seçin...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Blok Numarası</label>
+                    <input type="text" id="newStockBlokNo" placeholder="örn: B-001">
+                </div>
+            </div>
+            <div class="input-row">
+                <div class="form-group">
+                    <label>Blok Eni (cm)</label>
+                    <input type="number" id="newStockEn" placeholder="örn: 100" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Blok Boyu (cm)</label>
+                    <input type="number" id="newStockBoy" placeholder="örn: 240" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>Blok Yüksekliği (cm)</label>
+                    <input type="number" id="newStockYuk" placeholder="örn: 110" step="0.1">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Üretim Tarihi ve Saati</label>
+                <input type="datetime-local" id="newStockUretimTarihi">
+            </div>
+            <div class="button-group">
+                <button class="btn btn-success" onclick="addStock()">Ekle</button>
+                <button class="btn btn-secondary" onclick="closeModal('addStockModal')">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
